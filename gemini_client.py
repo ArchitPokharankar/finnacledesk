@@ -49,4 +49,45 @@ def call_gemini(message_text: str, system_instruction: str) -> dict:
       usage_metadata (prompt_token_count, candidates_token_count, total_token_count);
     - duration: the seconds the call took, including any retries.
     """
-    raise NotImplementedError("Module 1: fill in call_gemini()")
+    # Step 1: Start tracking total duration including retries
+    start_time = time.time()
+    
+    # Step 2 & 3: Define retry-wrapped API call function
+    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=1, max=4))
+    def _make_api_call():
+        """Make the actual API call with retry logic."""
+        client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=message_text,
+            config=types.GenerateContentConfig(system_instruction=system_instruction)
+        )
+        return response
+    
+    # Step 4: Call the retry-wrapped function and handle failures
+    try:
+        response = _make_api_call()
+    except Exception:
+        # After 3 failed attempts, convert any exception to GeminiAPIError
+        raise GeminiAPIError("Gemini API unavailable after 3 attempts")
+    
+    # Step 5: Extract reply text, handling None case
+    reply = response.text or ""
+    
+    # Step 6: Extract and map token counts from usage_metadata
+    usage = response.usage_metadata
+    usage_metadata = {
+        "input_tokens": usage.prompt_token_count,
+        "output_tokens": usage.candidates_token_count,
+        "total_tokens": usage.total_token_count
+    }
+    
+    # Step 7: Calculate total duration including all retries and waits
+    duration = time.time() - start_time
+    
+    # Step 8: Return the result dict
+    return {
+        "reply": reply,
+        "usage_metadata": usage_metadata,
+        "duration": duration
+    }
