@@ -115,3 +115,8 @@ Follow the classroom G.U.I.D.E. workflow in `.kiro/steering/`. Before you write 
 ## Finish, 2026-12-19T15:20:19Z
 **Done:** Module 3b complete. Files changed: guard.py (26 lines) and agent.py (196 lines). The guard uses regex to refuse messages naming other employees' IDs. The agent uses LangGraph StateGraph with model and tool steps, looping until answer or 4-call limit.
 **Decision:** Waiting for student to review staged files and provide commit message.
+
+## Commit, 2026-12-19T15:23:10Z
+**Student said:** "Please commit with the message \"Module 3b: the guard and the agent\"."
+**Done:** Committed with message "Module 3b: the guard and the agent". Working tree clean. 9 files changed, 682 insertions.
+**Decision:** Module 3b complete.
