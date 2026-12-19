@@ -35,11 +35,17 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1.
+1. FinnacleDesk uses FastAPI, a message handler, a security guard, a LangGraph agent and MCP tools. The agent decides which tool to call and generates a response using the retrieved information. During my meal limit test, the agent made two AI calls with one handbook search between them and cited FIN-001.
+
 2. I implemented Retrieval-Augmented Generation (RAG) to generate answers using the company's finance handbook. The found_rule_ids() function in handbook_search.py ensures that only rule IDs retrieved by the search are displayed as citations. During testing, FIN-001 was correctly cited for meal reimbursement, while the fabricated FIN-099 was excluded from the sources.
-3. I implemented the get_my_expense_claims MCP tool to ensure employees can only access their own expense claims. The tool accepts no employee ID from the AI model and retrieves the asker's identity from system-provided request metadata (_meta). During testing, E017 received only EXP-0033, while E012 received only their two claims.
+
+3. I implemented the get_my_expense_claims MCP tool to ensure employees can only access their own expense claims. The tool accepts no employee ID from the AI model and retrieves the asker's identity from system-provided request metadata (_meta). During testing, E017 received only EXP-0033, while E012 received only their two claims. In Module 3B, I added a guard that rejects messages containing another employee's ID before any AI or tool call, including lowercase IDs such as e012. I also implemented a maximum limit of four AI calls per message to prevent endless execution and unnecessary costs.
+
 4. In gemini_client.py, I implemented an automatic retry mechanism using Tenacity with exponential backoff. If the Gemini API fails, the system makes a maximum of 3 attempts, waiting 1 second and then 2 seconds between attempts. If all attempts fail, it raises GeminiAPIError, which handler.py converts into a user-friendly error message.
+
 5.
+
 6. I used vector embeddings and cosine similarity to retrieve the 5 most relevant passages from 12 indexed handbook rules stored in ChromaDB. I also used Python sets to validate rule IDs and eliminate duplicate citations with an average lookup complexity of O(1). A list preserves the order in which valid rules appear in the response.
+
 7. I used Gemini's usage_metadata to track the actual token consumption and measured the total response time. When I asked "What is FinnacleDesk?", the model consumed 44 input tokens and 39 output tokens, making a total of 83 tokens in 5.57 seconds. The monetary cost depends on the model's token pricing and can be monitored through LangSmith once tracing is working.
 8.
