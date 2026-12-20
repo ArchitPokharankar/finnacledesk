@@ -14,18 +14,18 @@ import hmac
 import re
 import sqlite3
 
+TOKEN = re.compile(r"(EXP-\d+)\.(approve|reject)\.(\d{1,12})\.([0-9a-f]{64})")
+
 
 def sign(payload: str, key: bytes) -> str:
     """The HMAC-SHA256 of payload (as UTF-8) with key, as 64 lower-case hexadecimal characters."""
-    h = hmac.new(key, payload.encode('utf-8'), hashlib.sha256)
-    return h.hexdigest()
+    return hmac.new(key, payload.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def make_token(claim_id: str, decision: str, expires_at: int, key: bytes) -> str:
     """claim_id.decision.expires_at.signature, where the signature is sign() of the first three parts."""
     payload = f"{claim_id}.{decision}.{expires_at}"
-    signature = sign(payload, key)
-    return f"{payload}.{signature}"
+    return f"{payload}.{sign(payload, key)}"
 
 
 def check_token(token: str, key: bytes, now: int) -> tuple[str, str, str]:
@@ -37,31 +37,15 @@ def check_token(token: str, key: bytes, now: int) -> tuple[str, str, str]:
     claim_id and decision. Compare signatures with hmac.compare_digest, never with ==, so the
     time taken doesn't reveal how many characters matched.
     """
-    # Handle empty or whitespace-only input
-    if not token or not token.strip():
-        return ("invalid", "", "")
-    
-    # Validate token format with regex
-    pattern = r'^(EXP-\d+)\.(approve|reject)\.(\d{1,12})\.([0-9a-f]{64})$'
-    match = re.match(pattern, token)
+    match = TOKEN.fullmatch(token or "")
     if not match:
-        return ("invalid", "", "")
-    
-    # Extract components
-    claim_id, decision, expires_at_str, provided_sig = match.groups()
-    expires_at = int(expires_at_str)
-    
-    # Verify signature using timing-safe comparison
-    payload = f"{claim_id}.{decision}.{expires_at}"
-    expected_sig = sign(payload, key)
-    if not hmac.compare_digest(expected_sig, provided_sig):
-        return ("invalid", "", "")
-    
-    # Check expiry
-    if now >= expires_at:
-        return ("expired", claim_id, decision)
-    
-    return ("ok", claim_id, decision)
+        return "invalid", "", ""
+    claim_id, decision, expiry, signature = match.groups()
+    if not hmac.compare_digest(sign(f"{claim_id}.{decision}.{expiry}", key), signature):
+        return "invalid", "", ""
+    if now >= int(expiry):
+        return "expired", claim_id, decision
+    return "ok", claim_id, decision
 
 
 def record_decision(conn: sqlite3.Connection, claim_id: str, new_status: str) -> bool:
@@ -74,6 +58,6 @@ def record_decision(conn: sqlite3.Connection, claim_id: str, new_status: str) ->
     """
     cursor = conn.execute(
         "UPDATE claims SET status = ?, decided_by = 'manager' WHERE claim_id = ? AND status = 'manager_review'",
-        (new_status, claim_id)
+        (new_status, claim_id),
     )
     return cursor.rowcount == 1
