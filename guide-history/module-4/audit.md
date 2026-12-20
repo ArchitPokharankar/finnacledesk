@@ -147,3 +147,8 @@ Follow the classroom G.U.I.D.E. workflow in `.kiro/steering/`. Before you write 
 
 **Suggestion for future work:**
 Consider adding a rule check for category validation (ensure the receipt is actually for a meal) directly in `decide_claim()` rather than only in the AUTO-001 guardrails, to provide clearer rejection reasons when a non-meal receipt is submitted.
+
+## Commit, 2026-12-19T16:06:25Z
+**Student said:** "Please commit with the message 'Module 4: deciding a claim in code'."
+**Done:** Committed with the student's exact message. Commit a01078c includes claim_rules.py and all guide-docs files. Working tree is clean.
+**Decision:** Module 4 complete.
