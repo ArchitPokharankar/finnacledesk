@@ -37,18 +37,20 @@ For each question, write two or three sentences in your own words, with one real
 
 ## Your notes
 
-1. When an employee sends a message, it goes through the FastAPI server to the handler, which first checks whether the request is allowed. The LangGraph agent then decides whether it needs to search the handbook or fetch the employee's claims. Keeping these responsibilities separate made it easier to test each part individually. For example, when I asked about my meal limit, I could see two AI calls with a handbook search between them.
+## Your notes
 
-2. I used RAG to make the desk answer questions using the company's finance handbook. One interesting case I tested was asking about FIN-099, a rule that doesn't exist. The found_rule_ids() function in handbook_search.py prevented it from appearing as a source, whereas a genuine rule like FIN-001 appeared correctly when I asked about meal reimbursement.
+1. When an employee asks a question, it first goes through the FastAPI server and a security check. The LangGraph agent then decides whether it needs to search the handbook or fetch the employee's claims. Keeping these parts separate made debugging easier because I could see exactly which step was responsible for a particular response.
 
-3. The agent cannot access another employee's claims because the employee ID comes from the system itself. I also added a guard that refuses such requests before making any AI calls and limited the agent to four AI calls per message. For expense claims, Gemini reads the receipt, while Python applies the rules and sends cases requiring human approval to the manager through signed links.
+2. I checked the answers against the finance handbook and verified whether the citations actually existed. For example, when I asked about FIN-099, the system correctly excluded it from the sources since no such rule existed. In the final evaluation, all 14 cases passed, with no hallucinations observed across the five answer-based cases.
 
-4. I used Tenacity in gemini_client.py to retry failed API calls. The system makes up to three attempts, waiting one second after the first failure and two seconds after the second. If Gemini is still unavailable, the chatbot displays a message explaining that it is having trouble connecting.
+3. An employee cannot access someone else's claims because the system provides the employee ID directly to the tool. I also restricted the agent to four AI calls per message to avoid unnecessary execution. For financial decisions, Gemini reads the receipt, Python checks the rules, and a manager handles claims that require manual approval through signed links.
 
-5. 
+4. I used Tenacity in gemini_client.py to handle temporary API failures. The system makes a maximum of three attempts, waiting one second after the first failure and two seconds after the second. If all three attempts fail, the user receives a message explaining that the service is having trouble connecting.
 
-6. For handbook searches, I used cosine similarity to retrieve the five most relevant passages from 12 indexed rules in ChromaDB. For duplicate claims, I used a set of vendor and date pairs so that each lookup takes O(1) time on average. I also used a conditional SQL UPDATE for manager approvals, which I tested by approving EXP-0036 twice and confirming that the second attempt didn't change the decision.
+5. Depending on the question, Gemini receives the employee's message, relevant handbook passages, receipt information or their own claim details. We used fictional employee data throughout the workshop and kept our API keys in .env. The employee's identity is taken from the system so that changing the wording of a question cannot give someone access to another employee's records.
 
-7. The response time and token usage varied depending on the question. A simple question like "What is FinnacleDesk?" used 83 tokens and took 5.57 seconds, while a meal limit question involving a handbook search used 1,894 tokens and took 16.33 seconds. The second question required two AI calls, which also increased the token cost.
+6. I used ChromaDB to find the five most relevant passages from 12 handbook rules using cosine similarity. For duplicate claims, I stored vendor names and expense dates as pairs in a Python set, which allows an average lookup time of O(1). I also used a conditional SQL UPDATE to ensure that approving the same claim twice would only record the first decision.
 
-8.
+7. A simple question like "What is FinnacleDesk?" consumed 83 tokens and took 5.57 seconds, whereas a meal limit question involving a handbook search consumed 1,894 tokens and took 16.33 seconds. The final evaluation report showed an estimated cost of $0.0090 for the complete run and a median recorded latency of 3.73 seconds per case. Replay mode allowed us to repeat the evaluations without spending additional API credits.
+
+8. We started with a partially completed application in each module and used Kiro to build the missing functionality. I reviewed the requirements, made decisions about the implementation, tested the results and maintained Git tags for each module. One recommendation I rejected was using "Yes, file it" in the evaluation scenarios because the recorded responses required the exact confirmation text "yes".
